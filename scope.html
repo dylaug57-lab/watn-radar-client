@@ -1,0 +1,369 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WATN ATC Scope</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+html,body{height:100%;margin:0;background:#050b0c;color:#d8eeee;font:13px Consolas,monospace}
+body{display:flex;flex-direction:column}
+header{padding:6px;background:#0d2427}
+input,select,button{background:#000;color:inherit;border:1px solid #1f4a4f;padding:4px;font:inherit}
+#map{flex:1;background:#050b0c}
+#log{height:110px;overflow:auto;padding:4px 8px;white-space:pre-wrap;color:#e8e840;background:#000}
+.leaflet-tooltip.tag{background:none;border:0;box-shadow:none;color:#888;white-space:pre;font:12px Consolas,monospace}
+.leaflet-tooltip.tag.modec{color:#6f9}
+.leaflet-tooltip.tag::before{display:none}
+.leaflet-tooltip.twy{background:none;border:0;box-shadow:none;color:#e8e840;padding:0}
+.leaflet-tooltip.twy::before{display:none}
+.leaflet-tile{filter:grayscale(1) invert(1) brightness(.6) contrast(1.2)}
+.leaflet-tooltip.wp{background:none;border:0;box-shadow:none;color:#ddd;font:10px Consolas,monospace;padding:0}
+.leaflet-tooltip.wp::before{display:none}
+#card{display:none;position:fixed;right:10px;top:100px;z-index:1000;width:260px;padding:10px;background:#0d2427;border:1px solid #2f8f88;white-space:pre-wrap;overflow-wrap:anywhere}
+#ver{position:fixed;right:6px;bottom:4px;z-index:1000;color:#8aa}
+#atisbox{display:none;position:fixed;left:10px;top:100px;z-index:1000;width:300px;padding:10px;background:#0d2427;border:1px solid #2f8f88}
+#atext{width:100%;box-sizing:border-box;margin:6px 0;background:#000;color:inherit;font:inherit}
+</style>
+<header>
+<input id="server" value="ws://localhost:8765" size="20">
+<input id="call" placeholder="EGCC_TWR" size="10">
+<input id="freq" placeholder="118.625" size="8">
+<select id="fac"><option>Tower</option><option>Ground</option><option>Approach/Departure</option><option>Center</option></select>
+<button id="go">Connect</button>
+<input id="icao" placeholder="Airport, e.g. EGCC" size="16">
+<button id="load">Load airport</button>
+<button id="ptt">Hold to talk (Right Ctrl)</button>
+<button id="hdgtool">Heading tool</button> <b id="hdgout"></b>
+</header>
+<header><label><input type="checkbox" id="nav"> Radar data (waypoints and airports)</label>
+<input id="fixes" type="file" title="Optional: newer earth_fix.dat file">
+<input id="wx" placeholder="METAR: EGCC" size="12"><button id="getwx">Get METAR</button> <button id="atisopen">ATIS</button> <b id="metar"></b></header>
+<div id="map"></div>
+<div id="card"><div id="info"></div><button id="close">Close</button></div>
+<div id="atisbox">
+<input id="aicao" placeholder="EGCC" size="6" maxlength="4">
+Information <input id="aletter" value="A" size="2" maxlength="1">
+<textarea id="atext" rows="6" maxlength="600" placeholder="Runway in use, wind, QNH, remarks"></textarea>
+<button id="apub">Publish</button> <button id="ametar">Add METAR</button>
+<button id="adel">Remove</button> <button id="aclose">Close</button>
+</div>
+<div id="log"></div>
+<div id="ver">V1</div>
+<input id="text" placeholder="Message on your frequency, or click an aircraft for a private one">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const map = L.map("map").setView([53.354, -2.275], 14);
+map.attributionControl.addAttribution("Airport data &copy; OpenStreetMap contributors");
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19}).addTo(map);
+const airport = L.layerGroup().addTo(map), traffic = L.layerGroup().addTo(map);
+let ws, freq;
+function log(t) { $("log").textContent += t + "\n"; $("log").scrollTop = 1e9; }
+function textEl(t) { const s = document.createElement("span"); s.textContent = t; return s; }
+
+$("load").onclick = async () => {
+  const code = $("icao").value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4}$/.test(code)) return log("Enter a 4-letter airport code.");
+  log("Loading " + code + "...");
+  const q = `[out:json][timeout:25];nwr["aeroway"="aerodrome"]["icao"="${code}"]->.a;` +
+    `way(around.a:3000)["aeroway"~"^(runway|taxiway|apron)$"];out geom;`;
+  try {
+    const r = await fetch("https://overpass-api.de/api/interpreter",
+      {method: "POST", body: new URLSearchParams({data: q})});
+    if (!r.ok) throw new Error("map service busy (" + r.status + "), try again shortly");
+    const ways = (await r.json()).elements;
+    if (!ways.length) return log("No taxiway data found for " + code);
+    airport.clearLayers();
+    const all = [], named = new Set();
+    for (const w of ways) {
+      const pts = w.geometry.map(g => [g.lat, g.lon]), kind = w.tags.aeroway;
+      all.push(...pts);
+      const line = kind === "apron"
+        ? L.polygon(pts, {color: "#1f4a4f", weight: 1})
+        : L.polyline(pts, {color: kind === "runway" ? "#aaa" : "#2f8f88", weight: kind === "runway" ? 9 : 3});
+      line.addTo(airport);
+      const name = w.tags.ref;
+      if (name && !named.has(name)) {
+        named.add(name);
+        line.bindTooltip(textEl(name), {permanent: true, direction: "center", className: "twy"});
+      }
+    }
+    map.fitBounds(all);
+    log(code + " loaded.");
+  } catch (e) { log("Could not load airport: " + e.message); }
+};
+
+let selected = null, latest = [];
+function card() {
+  const a = latest.find(x => x.callsign === selected);
+  $("card").style.display = a ? "block" : "none";
+  if (!a) return;
+  const plan = Object.fromEntries(Object.entries(a.plan || {}).map(([k, v]) => [k.toLowerCase(), v]));
+  const p = a.pos || {};
+  const hdg = p.hdg == null ? "-" : String((Math.round(p.hdg * 180 / Math.PI) + 359) % 360 + 1).padStart(3, "0") + "\u00b0";
+  $("info").textContent = [
+    `Callsign: ${plan.callsign || a.callsign}`,
+    `Squawk:   ${a.squawk || "-"}`,
+    `Aircraft: ${plan.aircraft || a.aircraft || "-"}`,
+    `Heading:  ${hdg} (live)`,
+    `From:     ${plan.departure || "-"}`,
+    `To:       ${plan.arrival || "-"}`,
+    `Cruise:   ${plan.altitude || "-"}`,
+    `Route:    ${plan.route || "No route filed"}`].join("\n");
+}
+$("close").onclick = () => { selected = null; card(); };
+function show(list) {
+  latest = list;
+  card();
+  drawHeading();
+  traffic.clearLayers();
+  for (const a of list) {
+    const p = a.pos || {}, plan = a.plan || {};
+    if (p.lat == null || p.lon == null) continue;
+    const sq = `SQ ${a.squawk || "----"}`;
+    const tag = a.modec
+      ? `${a.callsign} ${a.aircraft || ""}\n${sq}\n${Math.round(p.alt || 0)}ft ${Math.round(p.gs || 0)}kt ${plan.arrival || ""}`
+      : `${a.callsign}\n${sq}`;
+    L.circleMarker([p.lat, p.lon], {radius: a.ident ? 10 : 5, color: a.ident ? "#ffd23f" : a.modec ? "#6f9" : "#888"})
+      .bindTooltip(textEl(tag), {permanent: true, direction: "right", className: a.modec ? "tag modec" : "tag"})
+      .on("click", () => { if (measuring) return; selected = a.callsign; card(); $("text").value = `.msg ${a.callsign} `; $("text").focus(); })
+      .addTo(traffic);
+  }
+}
+
+// Heading tool: click an aircraft or a point, then click where you want it to go.
+const headingLayer = L.layerGroup().addTo(map);
+let measuring = false, from = null, to = null, fixed = false;
+function startPoint() {
+  if (typeof from !== "string") return from;
+  const p = (latest.find(a => a.callsign === from) || {}).pos;
+  return p && p.lat != null ? L.latLng(p.lat, p.lon) : null;
+}
+function drawHeading() {
+  headingLayer.clearLayers();
+  const a = from && startPoint();
+  $("hdgout").textContent = measuring && !a ? "Click a start point" : "";
+  if (!a || !to) return;
+  const r = Math.PI / 180, dLon = (to.lng - a.lng) * r;
+  const y = Math.sin(dLon) * Math.cos(to.lat * r);
+  const x = Math.cos(a.lat * r) * Math.sin(to.lat * r) - Math.sin(a.lat * r) * Math.cos(to.lat * r) * Math.cos(dLon);
+  const deg = (Math.round(Math.atan2(y, x) / r) + 359) % 360 + 1;
+  const text = `${String(deg).padStart(3, "0")}\u00b0T  ${(map.distance(a, to) / 1852).toFixed(1)} NM`;
+  L.polyline([a, to], {color: "#fff", weight: 2, dashArray: "6 4", interactive: false}).addTo(headingLayer);
+  $("hdgout").textContent = text;
+}
+function setTool(on) {
+  measuring = on;
+  from = to = null;
+  fixed = false;
+  $("hdgtool").style.background = on ? "#2f8f88" : "";
+  map.getContainer().style.cursor = on ? "crosshair" : "";
+  drawHeading();
+}
+$("hdgtool").onclick = () => setTool(!measuring);
+addEventListener("keydown", e => { if (e.key === "Escape") setTool(false); });
+map.on("click", e => {
+  if (!measuring) return;
+  if (!from || fixed) {
+    const near = latest.find(a => a.pos && a.pos.lat != null &&
+      map.latLngToContainerPoint([a.pos.lat, a.pos.lon]).distanceTo(e.containerPoint) < 15);
+    from = near ? near.callsign : e.latlng;
+    to = null;
+    fixed = false;
+  } else {
+    to = e.latlng;
+    fixed = true;
+  }
+  drawHeading();
+});
+map.on("mousemove", e => { if (from && !fixed) { to = e.latlng; drawHeading(); } });
+
+if (location.protocol === "https:")
+  $("server").value = "wss://" + location.host + "/" + location.search;
+const navLayer = L.layerGroup().addTo(map), navPane = map.createPane("nav"), dots = L.canvas({pane: "nav"});
+navPane.style.zIndex = 350;
+navPane.style.pointerEvents = "none";  // keeps aircraft clickable
+let points = [], navLoaded = false;
+function csv(text) {
+  const rows = text.trim().split("\n").map(line =>
+    (line.match(/("([^"]|"")*"|[^,]*)(,|$)/g) || []).map(v => v.replace(/,$/, "").replace(/^"|"$/g, "")));
+  const head = rows.shift();
+  return rows.map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
+}
+async function get(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(r.status);
+  return r.text();
+}
+async function loadNav() {
+  if (navLoaded) return draw();
+  navLoaded = true;
+  log("Loading waypoints and airports...");
+  const base = "https://davidmegginson.github.io/ourairports-data/";
+  const min = {large_airport: 5, medium_airport: 7, small_airport: 10};
+  const jobs = [
+    get(base + "airports.csv").then(t => csv(t).forEach(a => {
+      if (min[a.type]) points.push([+a.latitude_deg, +a.longitude_deg, a.icao_code || a.ident, min[a.type], "#6cf"]);
+    })),
+    get(base + "navaids.csv").then(t => csv(t).forEach(n =>
+      points.push([+n.latitude_deg, +n.longitude_deg, n.ident, 8, "#fa0"]))),
+    get("https://raw.githubusercontent.com/euvl/aviation-waypoints/master/waypoints.json").then(t =>
+      JSON.parse(t).forEach(w => {
+        if (w.type === "WYP" && w.coords) points.push([w.coords[1], w.coords[0], w.name, 8, "#fff"]);
+      }))];
+  const failed = (await Promise.allSettled(jobs)).filter(j => j.status === "rejected").length;
+  log(failed ? failed + " data source(s) failed to load." : "Radar data loaded.");
+  draw();
+}
+function draw() {
+  navLayer.clearLayers();
+  if (!$("nav").checked) return;
+  const zoom = map.getZoom(), area = map.getBounds();
+  let count = 0;
+  for (const [lat, lon, name, from, color] of points) {
+    if (zoom < from || !area.contains([lat, lon])) continue;
+    L.circleMarker([lat, lon], {radius: 2, color, renderer: dots, interactive: false})
+      .bindTooltip(textEl(name), {permanent: true, direction: "bottom", className: "wp"}).addTo(navLayer);
+    if (++count === 600) break;
+  }
+}
+map.on("moveend", draw);
+$("nav").onchange = () => $("nav").checked ? loadNav() : draw();
+$("fac").onchange = () => {
+  $("nav").checked = ["Approach/Departure", "Center"].includes($("fac").value);
+  $("nav").onchange();
+  if ($("fac").value === "Center") map.setZoom(8);
+  if ($("fac").value === "Approach/Departure") map.setZoom(10);
+};
+$("fixes").onchange = async () => {
+  const before = points.length;
+  for (const line of (await $("fixes").files[0].text()).split("\n")) {
+    const [lat, lon, name] = line.trim().split(/\s+/);
+    if (name && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) points.push([+lat, +lon, name, 8, "#fff"]);
+  }
+  log(`Added ${points.length - before} waypoints from your file.`);
+  draw();
+};
+async function metar() {
+  const code = $("wx").value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4}$/.test(code)) return;
+  try {
+    const key = new URLSearchParams(location.search).get("key") || "";
+    const raw = await get(`/metar?ids=${code}&key=${encodeURIComponent(key)}`);
+    const wind = raw.match(/\b(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)\b/);
+    const q = raw.match(/\bQ(\d{4})\b/), alt = raw.match(/\bA(\d{4})\b/);
+    const qnh = q ? +q[1] : alt ? Math.round(alt[1] / 100 * 33.8639) : "?";
+    const text = !raw ? "no report" : "wind " + (wind ?
+      `${wind[1] === "VRB" ? "variable" : wind[1] + "\u00b0"} at ${+wind[2]}${wind[3] ? " gusting " + +wind[3] : ""} ${wind[4]}`
+      : "?") + `, QNH ${qnh}`;
+    $("metar").textContent = `${code}: ${text}`;
+    $("metar").title = raw;
+    log(raw || "No METAR for " + code);
+  } catch (e) { $("metar").textContent = "METAR unavailable"; }
+}
+$("getwx").onclick = metar;
+setInterval(metar, 300000);
+
+function sendAtis(text) {
+  if (!ws || ws.readyState !== 1) return log("Press Connect first.");
+  const icao = $("aicao").value.trim().toUpperCase();
+  const letter = $("aletter").value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4}$/.test(icao) || !/^[A-Z]$/.test(letter)) return log("Enter an airport code and an information letter.");
+  ws.send(JSON.stringify({type: "atis", icao, letter, text}));
+  if (text) $("aletter").value = letter === "Z" ? "A" : String.fromCharCode(letter.charCodeAt(0) + 1);
+}
+$("atisopen").onclick = () => {
+  $("atisbox").style.display = "block";
+  if (!$("aicao").value) $("aicao").value = $("icao").value.toUpperCase();
+};
+$("aclose").onclick = () => $("atisbox").style.display = "none";
+$("apub").onclick = () => {
+  if (!$("atext").value.trim()) return log("Type the ATIS text first.");
+  sendAtis($("atext").value.trim());
+};
+$("adel").onclick = () => sendAtis("");
+$("ametar").onclick = async () => {
+  const code = $("aicao").value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4}$/.test(code)) return log("Enter an airport code.");
+  try {
+    const key = new URLSearchParams(location.search).get("key") || "";
+    const raw = await get(`/metar?ids=${code}&key=${encodeURIComponent(key)}`);
+    $("atext").value = ($("atext").value + "\n" + raw).trim();
+  } catch (e) { log("METAR unavailable"); }
+};
+
+let welcomed = false, tries = 0, retry = null;  // for reconnecting after a drop
+$("go").onclick = () => { welcomed = false; tries = 0; connectScope(); };
+function connectScope() {
+  clearTimeout(retry);
+  freq = Math.round(parseFloat($("freq").value) * 1000) / 1000;
+  if (!$("call").value.trim() || !freq) return log("Enter a callsign and frequency.");
+  if (ws) { ws.onclose = null; ws.close(); }
+  ws = new WebSocket($("server").value);
+  ws.onopen = () => ws.send(JSON.stringify({type: "hello", role: "atc",
+    callsign: $("call").value.trim(), freq, facility: $("fac").value}));
+  ws.binaryType = "arraybuffer";
+  startAudio();
+  ws.onmessage = e => {
+    if (typeof e.data !== "string") return play(e.data);
+    const m = JSON.parse(e.data);
+    if (m.type === "traffic") show(m.list);
+    if (m.type === "chat") log(`${m.from}${m.to ? " (private)" : ""}: ${m.text}`);
+    if (m.type === "server") {
+      log("SERVER: " + m.text);
+      if (m.text === "Welcome to WATN.") { welcomed = true; tries = 0; }
+    }
+  };
+  ws.onclose = e => {
+    log(`Disconnected (code ${e.code}${e.reason ? ": " + e.reason : ""}).`);
+    show([]);
+    if (welcomed && tries < 10) {
+      log(`Reconnecting in 5 seconds (try ${++tries} of 10)...`);
+      retry = setTimeout(connectScope, 5000);
+    }
+  };
+}
+
+let audio, talking = false, next = 0;
+async function startAudio() {
+  if (audio) return audio.resume();
+  audio = new AudioContext({sampleRate: 8000});
+  try {
+    const mic = await navigator.mediaDevices.getUserMedia({audio: true});
+    const node = audio.createScriptProcessor(1024, 1, 1);
+    node.onaudioprocess = e => {
+      if (!talking || !ws || ws.readyState !== 1) return;
+      ws.send(Int16Array.from(e.inputBuffer.getChannelData(0),
+        s => Math.max(-1, Math.min(1, s)) * 32767));
+    };
+    audio.createMediaStreamSource(mic).connect(node);
+    node.connect(audio.destination);
+  } catch (e) { log("Microphone not available: " + e.message); }
+}
+function play(data) {
+  const pcm = new Int16Array(data.slice(12));
+  if (!audio || !pcm.length) return;
+  const buffer = audio.createBuffer(1, pcm.length, 8000);
+  buffer.getChannelData(0).set(Float32Array.from(pcm, s => s / 32768));
+  const source = audio.createBufferSource();
+  source.buffer = buffer;
+  source.connect(audio.destination);
+  if (next < audio.currentTime || next > audio.currentTime + 1) next = audio.currentTime + 0.2;
+  source.start(next);
+  next += buffer.duration;
+}
+function talk(on) { talking = on; $("ptt").style.background = on ? "#a00" : ""; }
+$("ptt").onpointerdown = () => talk(true);
+onpointerup = onblur = () => talk(false);
+onkeydown = e => { if (e.code === "ControlRight") talk(true); };
+onkeyup = e => { if (e.code === "ControlRight") talk(false); };
+
+$("text").onkeydown = e => {
+  const v = e.target.value.trim();
+  if (e.key !== "Enter" || !v) return;
+  if (!ws || ws.readyState !== 1) return log("Press Connect first.");
+  const p = v.match(/^\.msg (\S+) (.+)/);
+  ws.send(JSON.stringify({type: "chat", freq, to: p ? p[1].toUpperCase() : null, text: p ? p[2] : v}));
+  log("You: " + v);
+  e.target.value = "";
+};
+</script>

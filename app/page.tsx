@@ -1,69 +1,149 @@
-import Image from "next/image";
 
-export default function Home() {
+"use client";
+
+import dynamic from "next/dynamic";
+import { Barlow } from "next/font/google";
+import { useEffect, useState } from "react";
+import { Aircraft, aircraftData } from "./components/aircraft";
+import FlightPanel from "./components/FlightPanel";
+import DepartureBoard from "./components/departureboard";
+import type { Airport } from "./components/RadarMap";
+import "./radar.css";
+import "./theme.css";
+import "./layout.css";
+
+const font = Barlow({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--wr-font",
+});
+
+const RadarMap = dynamic(() => import("./components/RadarMap"), {
+  ssr: false,
+  loading: () => <p className="wr-status">Loading map…</p>,
+});
+
+const SETTINGS = [
+  ["callsigns", "Plane callsigns"],
+  ["labels", "Map labels"],
+  ["atc", "ATC symbols"],
+  ["ground", "Airport ground map"],
+];
+
+export default function Page() {
+  const [plane, setPlane] = useState<Aircraft | null>(null);
+  const [airport, setAirport] = useState<Airport | null>(null);
+  const [time, setTime] = useState("--:--:--");
+  const [tab, setTab] = useState("Network");
+  const [hidden, setHidden] = useState<string[]>([]);
+
+  useEffect(() => {
+    const tick = () => setTime(new Date().toISOString().slice(11, 19));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const open = plane !== null;
+
+  useEffect(() => {
+    const id = setTimeout(() => window.dispatchEvent(new Event("resize")), 50);
+    return () => clearTimeout(id);
+  }, [open]);
+
+  const showPlane = (a: Aircraft) => {
+    setPlane(a);
+    setAirport(null);
+  };
+
+  const toggle = (key: string) =>
+    setHidden((h) =>
+      h.includes(key) ? h.filter((k) => k !== key) : [...h, key]
+    );
+
+  const classes = [
+    "wr-app",
+    font.variable,
+    open ? "has-panel" : "",
+    ...hidden.map((k) => `hide-${k}`),
+  ];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className={classes.join(" ")}>
+      <header>
+        <strong>WATN Radar Client</strong>
+        <span>Demo online</span>
+        <span>{time} UTC</span>
+      </header>
+
+      <nav>
+        <div className="wr-tabs">
+          {["Network", "Settings"].map((t) => (
+            <button
+              key={t}
+              className={tab === t ? "on" : ""}
+              onClick={() => setTab(t)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+
+        {tab === "Network" ? (
+          <>
+            <div className="wr-stat">
+              Pilots connected
+              <b>{aircraftData.length}</b>
+            </div>
+          </>
+        ) : (
+          <div>
+            {SETTINGS.map(([key, name]) => (
+              <label key={key} className="wr-row">
+                {name}
+                <input
+                  type="checkbox"
+                  checked={!hidden.includes(key)}
+                  onChange={() => toggle(key)}
+                />
+              </label>
+            ))}
+          </div>
+        )}
+      </nav>
+
+      <main>
+        <RadarMap
+          selected={plane?.id}
+          onSelect={showPlane}
+          onAirport={setAirport}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
       </main>
+
+      {plane && (
+        <aside>
+          <FlightPanel
+            key={plane.id}
+            plane={plane}
+            onClose={() => setPlane(null)}
+          />
+        </aside>
+      )}
+
+      <footer>
+        World Air Traffic Network. Demonstration traffic, not live.
+      </footer>
+
+      {airport && (
+        <DepartureBoard
+          key={airport.key}
+          code={airport.code}
+          name={airport.name}
+          time={time}
+          onClose={() => setAirport(null)}
+          onFlight={showPlane}
+        />
+      )}
     </div>
   );
 }

@@ -8,9 +8,9 @@ import { Aircraft, aircraftData } from "./components/aircraft";
 import FlightPanel from "./components/FlightPanel";
 import DepartureBoard from "./components/departureboard";
 import type { Airport } from "./components/RadarMap";
-import "./radar.css";
-import "./theme.css";
-import "./layout.css";
+import "../radar.css";
+import "../theme.css";
+import "../layout.css";
 
 const font = Barlow({
   subsets: ["latin"],

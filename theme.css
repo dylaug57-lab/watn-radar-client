@@ -1,0 +1,79 @@
+.wr-app.wr-app { background: #081530; color: #e6efff; font-size: 15px; }
+.wr-app.wr-app, .wr-app .leaflet-container, .wr-app .leaflet-tooltip { font-family: var(--wr-font), sans-serif !important; }
+.wr-app button, .wr-app input { font-family: inherit; }
+.wr-app header, .wr-app nav, .wr-app footer, .wr-app aside { border-color: #1e3a6e; }
+.wr-app header strong { color: #4aa8ff; font-size: 21px; }
+.wr-app nav button { background: #12264d; color: #e6efff; border: 0; border-left: 5px solid #2f7df6; border-radius: 0; font-weight: 700; }
+
+/* side panel */
+@media (min-width: 701px) {
+  .wr-app.wr-app { grid-template: "h h a" 52px "n m a" 1fr "f f a" 28px / 88px 1fr 360px; }
+}
+.wr-app.wr-app aside { padding: 0; background: #0d1f42; }
+.wr-app aside > p { padding: 14px; }
+.wr-app .fp { display: flex; flex-direction: column; min-height: 100%; background: #0d1f42; color: #e6efff; }
+.wr-app .fp-title { background: #1d5fd1; color: #fff; border: 0; font-size: 26px; padding: 14px; }
+.wr-app .fp button { color: #e6efff; }
+.wr-app .fp .fp-tabs button { border-color: #1e3a6e; color: #8ea6d1; }
+.wr-app .fp .fp-tabs button.on { color: #fff; border-color: #4aa8ff; }
+.wr-app .fp-row { border-bottom: 1px solid #1e3a6e; padding: 14px; }
+.wr-app .fp-row i { display: none; }
+.wr-app .fp em { color: #4aa8ff; }
+.wr-app .fp p, .wr-app .fp-times, .wr-app .fp-data span { color: #9db4dd; }
+.wr-app .fp mark { background: #162f5c; color: #fff; }
+
+/* route going downwards */
+.wr-app .fp-route { flex: 1; display: flex; flex-direction: column; align-items: center; border-block: 2px solid #2f7df6; padding: 20px 14px; }
+.wr-app .fp-line { flex: 1; flex-direction: column; font-size: 22px; }
+.wr-app .fp-track { flex: 1; width: 4px; min-height: 140px; background: #1e3a6e; }
+.wr-app .fp-track div { width: 100%; background: #4aa8ff; }
+.wr-app .fp-track span { right: auto; top: auto; left: -12px; bottom: -14px; width: 28px; height: 28px; line-height: 28px; font-size: 28px; color: #fff; transform: rotate(90deg); }
+.wr-app .fp-data { grid-template-columns: 1fr 1fr; gap: 0; padding: 0; }
+.wr-app .fp-data div { padding: 16px 14px; border: solid #1e3a6e; border-width: 0 1px 1px 0; }
+.wr-app .fp-data b { font-size: 22px; }
+
+/* planes and hover card */
+.wr-app .wr-plane path { fill: #4aa8ff; stroke: #fff; }
+.wr-app .wr-plane.on path { fill: #ffb000; }
+.wr-plane svg { filter: drop-shadow(0 0 3px #000); }
+.wr-plane b { left: 100%; }
+.wr-app .leaflet-tooltip.wr-hover { width: 260px; padding: 0; white-space: normal; background: #0d1f42; color: #e6efff; border: 1px solid #2f7df6; }
+.wr-hover::before { display: none; }
+.wr-card-top, .wr-card-row { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #1e3a6e; }
+.wr-card-top b { color: #4aa8ff; }
+.wr-card-row small { display: block; color: #9db4dd; }
+.wr-app .wr-status { background: #081530; color: #7fc0ff; }
+
+/* departure board */
+.wr-app .bd { background: #0d1f42; color: #e6efff; border-color: #1d5fd1; font-family: var(--wr-font), sans-serif; }
+.wr-app .bd-head { background: #1d5fd1; color: #fff; }
+.wr-app .bd-tabs, .wr-app .bd-cols { background: #12264d; }
+.wr-app .bd button { color: #e6efff; }
+.wr-app .bd .bd-tabs button.on { border-color: #4aa8ff; }
+.wr-app .bd-rows .bd-row:nth-child(even) { background: #132a55; }
+.wr-app .bd-rows .bd-row:hover { background: #1d5fd1; }
+.wr-app .bd-foot { border-color: #1e3a6e; }
+
+/* light mode */
+:root[data-theme="light"] .wr-app.wr-app, :root[data-theme="light"] .wr-app :is(header, nav, footer) { background: #f2f6fc; color: #112445; }
+:root[data-theme="light"] .wr-app :is(header, nav, footer, aside, .fp-tabs button, .fp-row, .fp-data div, .bd-foot) { border-color: #c5d3ea; }
+:root[data-theme="light"] .wr-app header strong, :root[data-theme="light"] .wr-app .fp em, :root[data-theme="light"] .wr-card-top b { color: #1565c0; }
+:root[data-theme="light"] .wr-app nav button { background: #e6eefb; color: #112445; }
+:root[data-theme="light"] .wr-app.wr-app aside, :root[data-theme="light"] .wr-app :is(.fp, .bd, .leaflet-tooltip.wr-hover) { background: #fff; color: #112445; }
+:root[data-theme="light"] .wr-app :is(.fp, .bd) button { color: #112445; }
+:root[data-theme="light"] .wr-app :is(.fp-title, .bd-head) button { color: #fff; }
+:root[data-theme="light"] .wr-app .fp .fp-tabs button { color: #4a6190; }
+:root[data-theme="light"] .wr-app .fp .fp-tabs button.on { color: #112445; border-color: #1565c0; }
+:root[data-theme="light"] .wr-app :is(.fp p, .fp-times, .fp-data span), :root[data-theme="light"] .wr-card-row small { color: #4a6190; }
+:root[data-theme="light"] .wr-app .fp mark { background: #dbe7fb; color: #112445; }
+:root[data-theme="light"] .wr-app .fp-track { background: #c5d3ea; }
+:root[data-theme="light"] .wr-app .fp-track span { color: #1565c0; }
+:root[data-theme="light"] .wr-app .wr-status { background: #f2f6fc; color: #1565c0; }
+:root[data-theme="light"] .wr-app :is(.bd-tabs, .bd-cols) { background: #e6eefb; }
+:root[data-theme="light"] .wr-app .bd-rows .bd-row:nth-child(even) { background: #eef3fb; }
+:root[data-theme="light"] .wr-app .bd-rows .bd-row:hover { background: #1d5fd1; color: #fff; }
+/* calendar font */
+.cal-open, .cal, .cal button { font-family: var(--wr-font, var(--font-geist-sans)), sans-serif; font-size: 14px; }
+/* move theme and events buttons to the bottom right */
+html .theme-switch, html .cal-open { top: auto; bottom: 40px; }
+html .cal { top: auto; bottom: 80px; max-height: 70vh; }

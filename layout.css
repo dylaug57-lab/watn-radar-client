@@ -1,0 +1,24 @@
+@media (min-width: 701px) {
+  .wr-app.wr-app.wr-app { grid-template: "h h" 52px "n m" 1fr "f f" 28px / 260px 1fr; }
+  .wr-app.wr-app.wr-app.has-panel { grid-template: "h h a" 52px "n m a" 1fr "f f a" 28px / 260px 1fr 360px; }
+}
+.wr-app.wr-app nav { gap: 10px; padding: 12px; overflow: auto; }
+.wr-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.wr-app.wr-app nav .wr-tabs button { border: 0; border-bottom: 3px solid #1e3a6e; background: none; padding: 8px; }
+.wr-app.wr-app nav .wr-tabs button.on { border-color: #4aa8ff; color: #4aa8ff; }
+.wr-stat { background: #12264d; border-left: 5px solid #2f7df6; padding: 12px 14px; }
+.wr-stat b { display: block; font-size: 38px; line-height: 1.1; }
+.wr-row { display: flex; justify-content: space-between; gap: 8px; padding: 7px 2px; border-bottom: 1px solid #1e3a6e; }
+.wr-row input { width: 18px; height: 18px; }
+
+/* settings switches */
+.hide-callsigns .wr-plane b { display: none; }
+.hide-labels .leaflet-tooltip.wr-label { display: none; }
+.hide-ground .leaflet-airfield-pane { display: none; }
+.hide-atc .leaflet-marker-icon:not(.wr-plane), .hide-atc path[stroke="#ff8c1a"] { display: none; }
+
+/* light mode */
+:root[data-theme="light"] .wr-stat { background: #e6eefb; color: #112445; }
+:root[data-theme="light"] .wr-row { border-bottom-color: #c5d3ea; }
+:root[data-theme="light"] .wr-app.wr-app nav .wr-tabs button { border-bottom-color: #c5d3ea; }
+:root[data-theme="light"] .wr-app.wr-app nav .wr-tabs button.on { border-color: #1565c0; color: #1565c0; }

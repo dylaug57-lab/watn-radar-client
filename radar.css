@@ -1,0 +1,27 @@
+.wr-app { position: fixed; inset: 0; display: grid; grid-template: "h h h" 52px "n m a" 1fr "f f f" 28px / 88px 1fr 320px;
+  background: #07111f; color: #dcecff; font: 13px Arial, sans-serif; }
+.wr-app header { grid-area: h; display: flex; gap: 24px; align-items: center; padding: 0 16px; border-bottom: 1px solid #1d3553; }
+.wr-app header strong { margin-right: auto; font-size: 17px; }
+.wr-app nav { grid-area: n; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-right: 1px solid #1d3553; }
+.wr-app button { background: #10233b; color: inherit; border: 1px solid #2a4a70; border-radius: 4px; padding: 8px 4px; cursor: pointer; }
+.wr-app main { grid-area: m; position: relative; min-width: 0; min-height: 0; }
+.wr-app aside { grid-area: a; overflow: auto; padding: 12px; background: #0b1829; border-left: 1px solid #1d3553; }
+.wr-head { background: #132a47; border-radius: 8px; padding: 12px; margin-bottom: 14px; }
+.wr-head h2 { margin: 0 0 4px; font-size: 24px; color: #7fd4ff; }
+.wr-head p { margin: 2px 0; }
+.wr-route { display: flex; justify-content: space-between; font-size: 13px; }
+.wr-route b { font-size: 20px; }
+.wr-bar { height: 6px; margin: 8px 0; background: #1d3553; border-radius: 3px; }
+.wr-bar div { height: 100%; background: #55b8ff; border-radius: 3px; }
+.wr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 14px 0 6px; }
+.wr-box { background: #10233b; border-radius: 6px; padding: 8px; }
+.wr-box small { display: block; color: #8fb3d6; margin-bottom: 3px; }
+.wr-app button.wr-flight { display: grid; grid-template-columns: 1fr 1fr 50px; width: 100%; margin-bottom: 6px; padding: 9px; text-align: left; }
+.wr-app footer { grid-area: f; padding: 6px 16px; font-size: 11px; border-top: 1px solid #1d3553; }
+.wr-dark { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
+.wr-plane b { position: absolute; left: 32px; top: 7px; color: #fff; text-shadow: 0 0 3px #000; }
+.leaflet-tooltip.wr-label { background: #07111f; color: #fff; border: 0; box-shadow: none; padding: 1px 4px; font-size: 10px; }
+.leaflet-tooltip.wr-label::before { display: none; }
+.wr-status { position: absolute; left: 12px; bottom: 12px; z-index: 1000; margin: 0; padding: 6px 10px; background: #07111f; color: #8fcfff; }
+@media (max-width: 700px) { .wr-app { grid-template: "h" 52px "n" auto "m" 1fr "a" 40% "f" 28px / 100%; }
+  .wr-app nav { flex-direction: row; } }

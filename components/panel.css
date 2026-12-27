@@ -1,0 +1,21 @@
+.wr-app aside:has(.fp) { padding: 0; background: #16161a; }
+.fp { color: #eee; }
+.fp-title { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid #2c2c33; font-size: 16px; color: #4a86ff; }
+.wr-app .fp button { background: none; border: 0; border-radius: 0; color: #eee; cursor: pointer; }
+.fp-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+.wr-app .fp .fp-tabs button { padding: 12px; border-bottom: 2px solid #2c2c33; color: #999; }
+.wr-app .fp .fp-tabs button.on { color: #fff; border-color: #4a86ff; }
+.fp-row { display: flex; gap: 14px; padding: 10px 12px; }
+.fp-row i { font-style: normal; width: 28px; height: 28px; display: grid; place-items: center; background: #1f2740; border-radius: 6px; color: #4a86ff; }
+.fp em { font-style: normal; color: #4a86ff; }
+.fp p { margin: 5px 0 0; color: #aaa; }
+.fp mark { background: #27272e; color: #eee; border-radius: 3px; padding: 2px 6px; }
+.fp-route { text-align: center; padding: 12px; border-block: 1px dashed #34343c; }
+.fp-line { display: flex; align-items: center; gap: 12px; margin: 10px 0; font-size: 15px; }
+.fp-track { flex: 1; height: 2px; background: #44444d; }
+.fp-track div { height: 100%; background: #4a86ff; position: relative; }
+.fp-track span { position: absolute; right: -9px; top: -11px; font-size: 18px; color: #fff; }
+.fp-times { color: #aaa; font-size: 12px; }
+.fp-data { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 14px 12px; }
+.fp-data span { display: block; font-size: 11px; color: #bbb; margin-bottom: 3px; }
+.fp-plan { padding: 4px 12px; }
